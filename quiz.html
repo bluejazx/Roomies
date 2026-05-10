@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Compatibility Quiz — Roomies</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cream: #F5F0E8; --ink: #1A1612; --rust: #C85A2A;
+    --sage: #7A9E7E; --gold: #D4A843; --warm-white: #FAF8F4; --muted: #8A8278;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--cream); color: var(--ink); min-height: 100vh; }
+
+  nav {
+    position: fixed; top: 0; width: 100%; z-index: 100;
+    padding: 20px 48px; display: flex; align-items: center; justify-content: space-between;
+    background: rgba(245,240,232,0.92); backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(26,22,18,0.08);
+  }
+  .nav-logo { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800; color: var(--rust); text-decoration: none; }
+  .nav-back { font-size: 14px; color: var(--muted); text-decoration: none; transition: color 0.2s; }
+  .nav-back:hover { color: var(--ink); }
+
+  .quiz-wrapper { padding: 120px 48px 80px; max-width: 740px; margin: 0 auto; }
+
+  /* Progress */
+  .progress-header { margin-bottom: 48px; }
+  .progress-meta { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .progress-label { font-size: 13px; font-weight: 500; color: var(--muted); }
+  .progress-count { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 16px; }
+  .progress-bar { height: 4px; background: rgba(26,22,18,0.1); border-radius: 2px; overflow: hidden; }
+  .progress-fill { height: 100%; background: var(--rust); border-radius: 2px; transition: width 0.5s cubic-bezier(0.4,0,0.2,1); }
+
+  /* Phase header */
+  .phase-chip {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--ink); color: var(--cream);
+    font-size: 11px; font-weight: 600; letter-spacing: 1.5px;
+    text-transform: uppercase; padding: 5px 14px; border-radius: 100px;
+    margin-bottom: 16px;
+  }
+
+  /* Question card */
+  .question-card {
+    animation: slideIn 0.4s cubic-bezier(0.4,0,0.2,1);
+  }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
+
+  .question-scenario {
+    background: white; border-radius: 20px; padding: 28px 32px;
+    border-left: 4px solid var(--rust); margin-bottom: 8px;
+    font-size: 13px; color: var(--muted); line-height: 1.6;
+    font-style: italic;
+  }
+  .scenario-label { font-size: 10px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; color: var(--rust); margin-bottom: 6px; }
+
+  .question-text {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(22px, 3vw, 30px);
+    font-weight: 700; line-height: 1.25;
+    letter-spacing: -0.5px; margin-bottom: 32px; margin-top: 24px;
+  }
+
+  .options { display: flex; flex-direction: column; gap: 12px; }
+  .option-btn {
+    background: white; border: 2px solid rgba(26,22,18,0.08);
+    border-radius: 16px; padding: 20px 24px;
+    cursor: pointer; text-align: left; font-family: 'DM Sans', sans-serif;
+    transition: border-color 0.2s, background 0.2s, transform 0.15s;
+    display: flex; align-items: flex-start; gap: 16px;
+  }
+  .option-btn:hover { border-color: var(--rust); background: rgba(200,90,42,0.03); transform: translateX(4px); }
+  .option-btn.selected { border-color: var(--rust); background: rgba(200,90,42,0.06); }
+  .option-letter {
+    width: 28px; height: 28px; border-radius: 8px;
+    background: var(--cream); display: flex; align-items: center; justify-content: center;
+    font-family: 'Syne', sans-serif; font-weight: 700; font-size: 12px; flex-shrink: 0;
+    transition: background 0.2s, color 0.2s;
+  }
+  .option-btn.selected .option-letter { background: var(--rust); color: white; }
+  .option-text { font-size: 15px; line-height: 1.5; padding-top: 4px; }
+
+  /* Input fields (for basic info) */
+  .fields-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 32px; }
+  .field-group { display: flex; flex-direction: column; gap: 8px; }
+  .field-group.full { grid-column: 1 / -1; }
+  label { font-size: 13px; font-weight: 500; color: var(--muted); }
+  input, select {
+    background: white; border: 2px solid rgba(26,22,18,0.08);
+    border-radius: 12px; padding: 14px 16px;
+    font-family: 'DM Sans', sans-serif; font-size: 15px;
+    color: var(--ink); outline: none;
+    transition: border-color 0.2s;
+  }
+  input:focus, select:focus { border-color: var(--rust); }
+
+  /* Lifestyle chips */
+  .chips { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+  .chip {
+    background: white; border: 2px solid rgba(26,22,18,0.08);
+    border-radius: 100px; padding: 10px 20px;
+    font-size: 14px; cursor: pointer; transition: all 0.2s;
+    user-select: none;
+  }
+  .chip:hover { border-color: var(--rust); }
+  .chip.active { background: var(--ink); color: var(--cream); border-color: var(--ink); }
+
+  /* Nav buttons */
+  .quiz-nav { display: flex; justify-content: space-between; align-items: center; margin-top: 48px; }
+  .btn-next {
+    background: var(--rust); color: white;
+    padding: 16px 40px; border-radius: 100px;
+    font-size: 15px; font-weight: 600; border: none; cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s;
+    box-shadow: 0 8px 24px rgba(200,90,42,0.3);
+    font-family: 'DM Sans', sans-serif;
+  }
+  .btn-next:hover { transform: translateY(-2px); box-shadow: 0 12px 32px rgba(200,90,42,0.4); }
+  .btn-next:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+  .btn-prev {
+    background: none; border: none; cursor: pointer;
+    font-size: 14px; color: var(--muted); font-family: 'DM Sans', sans-serif;
+    transition: color 0.2s;
+  }
+  .btn-prev:hover { color: var(--ink); }
+
+  /* Results screen */
+  #results-screen { display: none; animation: slideIn 0.5s ease; }
+  .results-header { text-align: center; margin-bottom: 64px; }
+  .big-score {
+    font-family: 'Syne', sans-serif; font-size: 96px; font-weight: 800;
+    color: var(--rust); line-height: 1; letter-spacing: -3px;
+  }
+  .score-ring {
+    width: 180px; height: 180px; margin: 0 auto 32px;
+    position: relative;
+  }
+  .score-ring svg { transform: rotate(-90deg); }
+  .score-ring-text {
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+  }
+  .profile-type { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 28px; letter-spacing: -0.5px; margin-bottom: 8px; }
+  .profile-desc { font-size: 15px; color: var(--muted); line-height: 1.65; max-width: 480px; margin: 0 auto 40px; }
+
+  .traits-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 48px; }
+  .trait-card { background: white; border-radius: 16px; padding: 20px; text-align: center; border: 1px solid rgba(26,22,18,0.06); }
+  .trait-emoji { font-size: 28px; margin-bottom: 8px; }
+  .trait-name { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 14px; margin-bottom: 4px; }
+  .trait-val { font-size: 12px; color: var(--muted); }
+
+  .cta-results { text-align: center; }
+  .btn-primary {
+    background: var(--rust); color: white;
+    padding: 16px 40px; border-radius: 100px;
+    font-size: 15px; font-weight: 600; text-decoration: none;
+    display: inline-block; margin-top: 8px;
+    box-shadow: 0 8px 24px rgba(200,90,42,0.3);
+    transition: transform 0.2s;
+  }
+  .btn-primary:hover { transform: translateY(-2px); }
+
+  @media (max-width: 640px) {
+    .quiz-wrapper { padding: 100px 20px 60px; }
+    nav { padding: 16px 20px; }
+    .fields-grid { grid-template-columns: 1fr; }
+    .traits-grid { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="index.html" class="nav-logo">roomies</a>
+  <a href="index.html" class="nav-back">← Back to Home</a>
+</nav>
+
+<div class="quiz-wrapper">
+  <div class="progress-header">
+    <div class="progress-meta">
+      <span class="progress-label" id="phase-label">Basic Info</span>
+      <span class="progress-count" id="progress-count">1 / 5</span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:20%"></div></div>
+  </div>
+
+  <!-- SCREEN 1: Basic Info -->
+  <div id="screen-1" class="question-card">
+    <div class="phase-chip">👤 Step 1 of 5</div>
+    <div class="question-text">Let's start with the basics.</div>
+    <div class="fields-grid">
+      <div class="field-group">
+        <label>First name</label>
+        <input type="text" id="fname" placeholder="e.g. Sophia">
+      </div>
+      <div class="field-group">
+        <label>Age</label>
+        <input type="number" id="age" placeholder="22" min="18" max="65">
+      </div>
+      <div class="field-group">
+        <label>City / Area</label>
+        <input type="text" id="city" placeholder="e.g. College Park, MD">
+      </div>
+      <div class="field-group">
+        <label>Max monthly budget</label>
+        <input type="number" id="budget" placeholder="$1,200">
+      </div>
+      <div class="field-group full">
+        <label>I am a…</label>
+        <select id="user-type">
+          <option value="">Select one</option>
+          <option value="student">Student</option>
+          <option value="young-pro">Young Professional</option>
+          <option value="relocating">Relocating for work/school</option>
+          <option value="other">Other</option>
+        </select>
+      </div>
+    </div>
+    <div class="quiz-nav">
+      <span></span>
+      <button class="btn-next" onclick="goNext(1)">Continue →</button>
+    </div>
+  </div>
+
+  <!-- SCREEN 2: Schedule & Habits -->
+  <div id="screen-2" class="question-card" style="display:none">
+    <div class="phase-chip">🌙 Step 2 of 5</div>
+    <div class="question-scenario">
+      <div class="scenario-label">Scenario</div>
+      It's 11:30pm on a Tuesday. You've got work/class at 8am. Your potential roommate texts that they're bringing friends over to hang out.
+    </div>
+    <div class="question-text">How do you feel about this?</div>
+    <div class="options" id="q2-opts">
+      <button class="option-btn" onclick="selectOption(this, 'q2', 'A')">
+        <div class="option-letter">A</div>
+        <div class="option-text">Totally fine — I can sleep through anything and don't mind social energy.</div>
+      </button>
+      <button class="option-btn" onclick="selectOption(this, 'q2', 'B')">
+        <div class="option-letter">B</div>
+        <div class="option-text">I'd be okay if they keep it to one room and keep noise down after midnight.</div>
+      </button>
+      <button class="option-btn" onclick="selectOption(this, 'q2', 'C')">
+        <div class="option-letter">C</div>
+        <div class="option-text">I'd appreciate a heads-up and probably just put in headphones and deal with it.</div>
+      </button>
+      <button class="option-btn" onclick="selectOption(this, 'q2', 'D')">
+        <div class="option-letter">D</div>
+        <div class="option-text">This is really inconsiderate — I need quiet to function the next day.</div>
+      </button>
+    </div>
+    <div class="quiz-nav">
+      <button class="btn-prev" onclick="goPrev(2)">← Back</button>
+      <button class="btn-next" onclick="goNext(2)" id="next-2" disabled>Continue →</button>
+    </div>
+  </div>
+
+  <!-- SCREEN 3: Cleanliness -->
+  <div id="screen-3" class="question-card" style="display:none">
+    <div class="phase-chip">🧹 Step 3 of 5</div>
+    <div class="question-scenario">
+      <div class="scenario-label">Scenario</div>
+      It's been four days since anyone did the dishes. There's a pile in the sink. You walk into the kitchen to make breakfast.
+    </div>
+    <div class="question-text">What do you do?</div>
+    <div class="options" id="q3-opts">
+      <button class="option-btn" onclick="selectOption(this, 'q3', 'A')">
+        <div class="option-letter">A</div>
+        <div class="option-text">I wash the whole pile — it's just easier and I don't like mess.</div>
+      </button>
+      <button class="option-btn" onclick="selectOption(this, 'q3', 'B')">
+        <div class="option-letter">B</div>
+        <div class="option-text">I wash my own dishes and send a polite reminder message to the group chat.</div>
+      </button>
+      <button class="option-btn" onclick="selectOption(this, 'q3', 'C')">
+        <div class="option-letter">C</div>
+        <div class="option-text">I ignore it and hope someone else handles it eventually.</div>
+      </button>
+      <button class="option-btn" onclick="selectOption(this, 'q3', 'D')">
+        <div class="option-letter">D</div>
+        <div class="option-text">I'd bring it up directly in person — we need to establish a cleaning schedule.</div>
+      </button>
+    </div>
+    <div class="quiz-nav">
+      <button class="btn-prev" onclick="goPrev(3)">← Back</button>
+      <button class="btn-next" onclick="goNext(3)" id="next-3" disabled>Continue →</button>
+    </div>
+  </div>
+
+  <!-- SCREEN 4: Lifestyle chips -->
+  <div id="screen-4" class="question-card" style="display:none">
+    <div class="phase-chip">✨ Step 4 of 5</div>
+    <div class="question-text">Which of these describe you? <small style="font-weight:300;font-size:18px;font-family:'DM Sans'">(pick all that apply)</small></div>
+    <div class="chips" id="lifestyle-chips">
+      <div class="chip" onclick="toggleChip(this)">🌙 Night owl</div>
+      <div class="chip" onclick="toggleChip(this)">🌅 Early riser</div>
+      <div class="chip" onclick="toggleChip(this)">🧹 Neat freak</div>
+      <div class="chip" onclick="toggleChip(this)">😌 Laid-back about mess</div>
+      <div class="chip" onclick="toggleChip(this)">🎉 Love having guests over</div>
+      <div class="chip" onclick="toggleChip(this)">🏠 Prefer a quiet home</div>
+      <div class="chip" onclick="toggleChip(this)">🐾 Have / want pets</div>
+      <div class="chip" onclick="toggleChip(this)">🚭 Non-smoker</div>
+      <div class="chip" onclick="toggleChip(this)">🏋️ Work out regularly</div>
+      <div class="chip" onclick="toggleChip(this)">🍳 Cook often</div>
+      <div class="chip" onclick="toggleChip(this)">🎮 Gamer</div>
+      <div class="chip" onclick="toggleChip(this)">📺 TV in common areas OK</div>
+      <div class="chip" onclick="toggleChip(this)">💼 Work from home</div>
+      <div class="chip" onclick="toggleChip(this)">📚 Student lifestyle</div>
+    </div>
+    <div class="quiz-nav" style="margin-top:40px">
+      <button class="btn-prev" onclick="goPrev(4)">← Back</button>
+      <button class="btn-next" onclick="goNext(4)">Continue →</button>
+    </div>
+  </div>
+
+  <!-- SCREEN 5: Verification -->
+  <div id="screen-5" class="question-card" style="display:none">
+    <div class="phase-chip">✅ Step 5 of 5</div>
+    <div class="question-text">Build trust before you match.</div>
+    <p style="color:var(--muted);font-size:15px;line-height:1.7;margin-bottom:32px;">Verified profiles get 3× more responses. Connect an account to earn your badge.</p>
+    <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:40px">
+      <div id="verify-edu" onclick="toggleVerify('edu')" style="background:white;border:2px solid rgba(26,22,18,0.08);border-radius:16px;padding:20px 24px;cursor:pointer;display:flex;gap:16px;align-items:center;transition:border-color 0.2s">
+        <div style="font-size:28px">🎓</div>
+        <div>
+          <div style="font-family:'Syne',sans-serif;font-weight:700">University Email</div>
+          <div style="font-size:13px;color:var(--muted)">Verify with your .edu email address</div>
+        </div>
+        <div style="margin-left:auto;font-size:13px;font-weight:600;color:var(--muted)" id="edu-status">Connect</div>
+      </div>
+      <div id="verify-work" onclick="toggleVerify('work')" style="background:white;border:2px solid rgba(26,22,18,0.08);border-radius:16px;padding:20px 24px;cursor:pointer;display:flex;gap:16px;align-items:center;transition:border-color 0.2s">
+        <div style="font-size:28px">💼</div>
+        <div>
+          <div style="font-family:'Syne',sans-serif;font-weight:700">LinkedIn / Employer</div>
+          <div style="font-size:13px;color:var(--muted)">Add a Verified Employer badge</div>
+        </div>
+        <div style="margin-left:auto;font-size:13px;font-weight:600;color:var(--muted)" id="work-status">Connect</div>
+      </div>
+      <div id="verify-phone" onclick="toggleVerify('phone')" style="background:white;border:2px solid rgba(26,22,18,0.08);border-radius:16px;padding:20px 24px;cursor:pointer;display:flex;gap:16px;align-items:center;transition:border-color 0.2s">
+        <div style="font-size:28px">📱</div>
+        <div>
+          <div style="font-family:'Syne',sans-serif;font-weight:700">Phone Number</div>
+          <div style="font-size:13px;color:var(--muted)">Quick SMS verification</div>
+        </div>
+        <div style="margin-left:auto;font-size:13px;font-weight:600;color:var(--muted)" id="phone-status">Connect</div>
+      </div>
+    </div>
+    <div class="quiz-nav">
+      <button class="btn-prev" onclick="goPrev(5)">← Back</button>
+      <button class="btn-next" onclick="showResults()">See My Matches →</button>
+    </div>
+  </div>
+
+  <!-- RESULTS -->
+  <div id="results-screen">
+    <div class="results-header">
+      <div class="score-ring">
+        <svg viewBox="0 0 180 180" width="180" height="180">
+          <circle cx="90" cy="90" r="76" fill="none" stroke="rgba(26,22,18,0.06)" stroke-width="12"/>
+          <circle cx="90" cy="90" r="76" fill="none" stroke="#C85A2A" stroke-width="12"
+            stroke-dasharray="477" stroke-dashoffset="72" stroke-linecap="round" id="score-circle"/>
+        </svg>
+        <div class="score-ring-text">
+          <div class="big-score" id="score-num" style="font-size:40px">85%</div>
+          <div style="font-size:11px;color:var(--muted);letter-spacing:1px">MATCH SCORE</div>
+        </div>
+      </div>
+      <div class="profile-type" id="profile-type">The Considerate Homebody</div>
+      <p class="profile-desc" id="profile-desc">You value peace and structure at home, but you're genuinely kind about how you express it. You're the roommate who leaves a friendly note rather than a passive-aggressive one — and that makes all the difference.</p>
+    </div>
+
+    <div class="traits-grid" id="traits-grid">
+      <div class="trait-card"><div class="trait-emoji">🌙</div><div class="trait-name">Sleep Style</div><div class="trait-val" id="t-sleep">Night Owl</div></div>
+      <div class="trait-card"><div class="trait-emoji">🧹</div><div class="trait-name">Cleanliness</div><div class="trait-val" id="t-clean">High standard</div></div>
+      <div class="trait-card"><div class="trait-emoji">🏠</div><div class="trait-name">Guest Policy</div><div class="trait-val" id="t-guests">With notice please</div></div>
+      <div class="trait-card"><div class="trait-emoji">🗣️</div><div class="trait-name">Conflict Style</div><div class="trait-val" id="t-conflict">Direct & calm</div></div>
+      <div class="trait-card"><div class="trait-emoji">🎉</div><div class="trait-name">Social Energy</div><div class="trait-val" id="t-social">Moderate</div></div>
+      <div class="trait-card"><div class="trait-emoji">✅</div><div class="trait-name">Verified</div><div class="trait-val" id="t-verified">Pending</div></div>
+    </div>
+
+    <div class="cta-results">
+      <p style="font-size:15px;color:var(--muted);margin-bottom:16px">We found <strong style="color:var(--ink)" id="match-count">14 people</strong> who match your vibe in your area.</p>
+      <a href="matches.html" class="btn-primary">See My Matches →</a>
+    </div>
+  </div>
+</div>
+
+<script>
+  let answers = {};
+  let verified = {};
+  let activeChips = [];
+  let currentScreen = 1;
+  const totalScreens = 5;
+
+  function updateProgress(screen) {
+    const pct = (screen / totalScreens) * 100;
+    document.getElementById('progress-fill').style.width = pct + '%';
+    document.getElementById('progress-count').textContent = screen + ' / ' + totalScreens;
+    const labels = ['Basic Info','Your Schedule','Cleanliness','Lifestyle','Verification'];
+    document.getElementById('phase-label').textContent = labels[screen-1];
+  }
+
+  function showScreen(n) {
+    for (let i = 1; i <= totalScreens; i++) {
+      const s = document.getElementById('screen-' + i);
+      if (s) s.style.display = i === n ? 'block' : 'none';
+    }
+    updateProgress(n);
+    currentScreen = n;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function goNext(from) {
+    if (from < totalScreens) showScreen(from + 1);
+  }
+
+  function goPrev(from) {
+    if (from > 1) showScreen(from - 1);
+  }
+
+  function selectOption(el, question, val) {
+    const parent = el.closest('.options');
+    parent.querySelectorAll('.option-btn').forEach(b => b.classList.remove('selected'));
+    el.classList.add('selected');
+    answers[question] = val;
+    const nextBtn = document.getElementById('next-' + currentScreen);
+    if (nextBtn) nextBtn.disabled = false;
+  }
+
+  function toggleChip(el) {
+    el.classList.toggle('active');
+  }
+
+  function toggleVerify(type) {
+    const el = document.getElementById('verify-' + type);
+    const status = document.getElementById(type + '-status');
+    if (verified[type]) {
+      delete verified[type];
+      el.style.borderColor = 'rgba(26,22,18,0.08)';
+      status.textContent = 'Connect';
+      status.style.color = 'var(--muted)';
+    } else {
+      verified[type] = true;
+      el.style.borderColor = 'var(--sage)';
+      status.textContent = '✓ Connected';
+      status.style.color = 'var(--sage)';
+    }
+  }
+
+  function showResults() {
+    for (let i = 1; i <= totalScreens; i++) {
+      const s = document.getElementById('screen-' + i);
+      if (s) s.style.display = 'none';
+    }
+    document.getElementById('progress-header') && (document.querySelector('.progress-header').style.display = 'none');
+
+    // Compute profile
+    const q2 = answers.q2 || 'B';
+    const q3 = answers.q3 || 'B';
+    const vCount = Object.keys(verified).length;
+
+    const profiles = {
+      'AA': { type: 'The Social Butterfly', desc: "You thrive in lively spaces and don't need much quiet to recharge. You're best matched with someone equally outgoing who sees the apartment as a social hub.", sleep: 'Night Owl', clean: 'Relaxed', guests: 'Always welcome', conflict: 'Let it slide', social: 'Very high' },
+      'AD': { type: 'The Organized Social', desc: "You love people but love a clean space just as much. You're great at setting expectations upfront and make a reliable, fun roommate.", sleep: 'Night Owl', clean: 'High standard', guests: 'Always welcome', conflict: 'Direct & calm', social: 'High' },
+      'DB': { type: 'The Considerate Introvert', desc: "You need your home to be a sanctuary. You're flexible enough to communicate calmly, but a quiet, orderly home matters deeply to you.", sleep: 'Early riser', clean: 'High standard', guests: 'With notice', conflict: 'Polite & clear', social: 'Low' },
+      'CB': { type: 'The Easygoing One', desc: "You're chill about most things and prefer to avoid confrontation. You're best matched with someone who's similarly low-drama and self-sufficient.", sleep: 'Flexible', clean: 'Moderate', guests: 'Sure, whatever', conflict: 'Avoidant', social: 'Moderate' },
+    };
+
+    const key = q2 + q3;
+    const profile = profiles[key] || profiles['DB'];
+
+    document.getElementById('results-screen').style.display = 'block';
+    document.getElementById('profile-type').textContent = profile.type;
+    document.getElementById('profile-desc').textContent = profile.desc;
+    document.getElementById('t-sleep').textContent = profile.sleep;
+    document.getElementById('t-clean').textContent = profile.clean;
+    document.getElementById('t-guests').textContent = profile.guests;
+    document.getElementById('t-conflict').textContent = profile.conflict;
+    document.getElementById('t-social').textContent = profile.social;
+    document.getElementById('t-verified').textContent = vCount > 0 ? vCount + ' source(s) ✓' : 'Not yet';
+
+    const score = 72 + (vCount * 6) + (Object.keys(answers).length * 4);
+    document.getElementById('score-num').textContent = Math.min(score, 96) + '%';
+    document.getElementById('match-count').textContent = (8 + vCount * 3 + Object.keys(answers).length * 2) + ' people';
+
+    const offset = 477 - (477 * Math.min(score, 96) / 100);
+    document.getElementById('score-circle').setAttribute('stroke-dashoffset', offset);
+
+    // Store profile in sessionStorage for matches page
+    sessionStorage.setItem('roomiesProfile', JSON.stringify({ ...profile, score: Math.min(score, 96), verified: vCount, fname: document.getElementById('fname')?.value || 'You' }));
+
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  updateProgress(1);
+</script>
+</body>
+</html>
